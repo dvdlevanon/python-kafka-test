@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "python-test.name" . }}-consumer
+  labels:
+    {{- include "python-test.labels" . | nindent 4 }}
+    app.kubernetes.io/component: consumer
+spec:
+  {{- if not .Values.keda.enabled }}
+  replicas: {{ .Values.consumer.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app: {{ include "python-test.name" . }}-consumer
+  template:
+    metadata:
+      labels:
+        app: {{ include "python-test.name" . }}-consumer
+    spec:
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: consumer
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["{{ .Values.kafka.topic }}", "consumer"]
+          env:
+            - name: KAFKA_BROKERS
+              value: {{ .Values.kafka.brokers | quote }}
+            - name: CONSUMER_GROUP
+              value: {{ .Values.kafka.consumerGroup | quote }}
+            - name: CONSUME_SLEEP_MS
+              value: {{ .Values.consumer.processingDelayMs | quote }}
+            - name: KAFKA_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "python-test.name" . }}-kafka-creds
+                  key: KAFKA_USERNAME
+            - name: KAFKA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "python-test.name" . }}-kafka-creds
+                  key: KAFKA_PASSWORD

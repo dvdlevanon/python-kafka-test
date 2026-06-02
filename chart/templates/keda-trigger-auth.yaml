@@ -1,0 +1,16 @@
+{{- if .Values.keda.enabled }}
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ include "python-test.name" . }}-kafka-auth
+  labels:
+    {{- include "python-test.labels" . | nindent 4 }}
+spec:
+  secretTargetRef:
+    - parameter: username
+      name: {{ include "python-test.name" . }}-kafka-creds
+      key: KAFKA_USERNAME
+    - parameter: password
+      name: {{ include "python-test.name" . }}-kafka-creds
+      key: KAFKA_PASSWORD
+{{- end }}

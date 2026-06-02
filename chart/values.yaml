@@ -1,0 +1,43 @@
+image:
+  repository: dvdlevanon/python-kafka-test
+  tag: latest
+  # Always pull so rolling restarts pick up the freshest image
+  pullPolicy: Always
+
+kafka:
+  # Comma-separated list of broker addresses
+  brokers: "redpanda-0.redpanda.redpanda.svc.cluster.local:9093,redpanda-1.redpanda.redpanda.svc.cluster.local:9093,redpanda-2.redpanda.redpanda.svc.cluster.local:9093"
+  topic: "test"
+  username: "test"
+  password: "123456"
+  # Consumer group used by consumer pods and KEDA lag tracking
+  consumerGroup: "test-group"
+
+producer:
+  replicas: 1
+  # Milliseconds between produced messages per replica.
+  # Lower = faster; e.g. 100 = 10 msg/s per pod
+  intervalMs: 1000
+
+consumer:
+  # Static replica count when keda.enabled=false
+  replicas: 1
+  # Artificial processing delay per message (milliseconds).
+  # Set higher than producer intervalMs to intentionally build lag for KEDA scale-out testing.
+  processingDelayMs: 1100
+
+keda:
+  enabled: true
+  # Scale down to zero when no lag exists
+  minReplicas: 0
+  maxReplicas: 10
+  # Number of unprocessed messages per consumer replica that triggers scale-out
+  lagThreshold: "50"
+  # How often KEDA checks the consumer lag (seconds)
+  pollingInterval: 10
+  # Seconds to wait after lag drops to zero before scaling in
+  cooldownPeriod: 60
+  # Seconds to wait after a scale-up before acting on further scale-up signals.
+  # Set >= expected rebalance duration to avoid rebalance-induced lag spikes
+  # triggering unnecessary extra scale-out events.
+  scaleUpStabilizationWindowSeconds: 30

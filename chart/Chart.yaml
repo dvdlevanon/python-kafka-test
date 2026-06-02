@@ -1,0 +1,6 @@
+apiVersion: v2
+name: redpanda-python-test
+description: Simple Kafka producer/consumer for Redpanda testing
+type: application
+version: 0.1.0
+appVersion: "latest"

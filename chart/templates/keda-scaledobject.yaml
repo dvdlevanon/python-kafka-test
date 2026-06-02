@@ -1,0 +1,35 @@
+{{- if .Values.keda.enabled }}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "python-test.name" . }}-consumer
+  labels:
+    {{- include "python-test.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "python-test.name" . }}-consumer
+  pollingInterval: {{ .Values.keda.pollingInterval }}
+  cooldownPeriod: {{ .Values.keda.cooldownPeriod }}
+  minReplicaCount: {{ .Values.keda.minReplicas }}
+  maxReplicaCount: {{ .Values.keda.maxReplicas }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: {{ .Values.keda.scaleUpStabilizationWindowSeconds }}
+  triggers:
+    - type: kafka
+      authenticationRef:
+        name: {{ include "python-test.name" . }}-kafka-auth
+      metadata:
+        bootstrapServers: {{ .Values.kafka.brokers | quote }}
+        consumerGroup: {{ .Values.kafka.consumerGroup | quote }}
+        topic: {{ .Values.kafka.topic | quote }}
+        lagThreshold: {{ .Values.keda.lagThreshold | quote }}
+        offsetResetPolicy: earliest
+        allowIdleConsumers: "false"
+        # scaleToZeroOnInvalidOffset: "true"
+        sasl: scram_sha256
+        tls: enable
+        unsafeSsl: "true"
+{{- end }}
